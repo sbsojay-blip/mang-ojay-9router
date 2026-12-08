@@ -197,14 +197,19 @@ async function handleChat(request, env) {
       return errorJson("Upstream provider is unreachable.", 502, "upstream_error");
     }
 
-    const fallbackStatus = response.status === 429 || response.status >= 500;
+    const fallbackStatus =
+      response.status === 401 ||
+      response.status === 403 ||
+      response.status === 404 ||
+      response.status === 429 ||
+      response.status >= 500;
     if (!response.ok && fallbackStatus && !isLast) {
       await response.body?.cancel().catch(() => {});
       continue;
     }
 
-    // Success, or a non-fallback error such as 400/401/403/404, or the last
-    // provider's fallback-eligible error: return it as-is.
+    // Success, or a non-fallback error such as 400, or the last provider's
+    // fallback-eligible error: return it as-is.
     return upstreamResponse(response, provider.name);
   }
 

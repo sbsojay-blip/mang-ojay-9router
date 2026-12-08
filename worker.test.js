@@ -131,9 +131,10 @@ test("auto falls back from Groq 429 to Gemini", async () => {
   );
 });
 
-test("auto does not fall back on Groq 401", async () => {
+test("auto falls back on Groq 401 to Gemini", async () => {
+  let call=0;
   await withFetch(
-    () => jsonResponse({ error: { message: "bad key" } }, 401),
+    () => (++call===1 ? jsonResponse({ error: { message: "bad key" } }, 401) : jsonResponse({ id: "gemini-ok", choices: [] })),
     async (calls) => {
       const response = await worker.fetch(
         request("/v1/chat/completions", {
@@ -142,9 +143,9 @@ test("auto does not fall back on Groq 401", async () => {
         }),
         ENV,
       );
-      assert.equal(response.status, 401);
-      assert.equal(response.headers.get("X-Router-Provider"), "groq");
-      assert.equal(calls.length, 1);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("X-Router-Provider"), "gemini");
+      assert.equal(calls.length, 2);
     },
   );
 });
